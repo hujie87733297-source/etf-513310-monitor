@@ -1,0 +1,13 @@
+{
+  "symbol": "sh513310",
+  "name": "中韩半导体ETF",
+  "scale": 5,
+  "period": 9,
+  "kline_limit": 120,
+  "j_low_threshold": 8.0,
+  "j_rise_window": 10,
+  "near_gap": 2.0,
+  "alert_count": 10,
+  "alert_interval_seconds": 60,
+  "max_quote_age_hours": 12
+}
