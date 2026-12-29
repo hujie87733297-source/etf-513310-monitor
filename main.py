@@ -2,13 +2,15 @@
 """中韩半导体ETF(513310) 5分钟 KDJ 低位抬升金叉监控。
 
 用法：
-    python main.py                正常执行（受外部定时器每分钟触发）
+    python main.py                正常执行（受外部定时器每分钟触发，仅交易时段检测）
+    python main.py --test-mail    发送一封测试邮件（手动开关，验证提醒通道）
     python main.py --dry-run      演练：不发邮件、不写状态
     python main.py --reset        重置提醒序列状态（测试中用于重新触发）
 """
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import traceback
 from datetime import datetime
@@ -16,10 +18,12 @@ from pathlib import Path
 
 from stockmon.clock import CN_TZ
 from stockmon.config import MonitorConfig, load_state, save_state
+from stockmon.envutil import env_bool
 from stockmon.kdj import calculate_kdj, detect_signal
 from stockmon.kline import fetch_kline, is_kline_fresh
-from stockmon.notifier import MailConfig, render_error, render_signal, send_mail
+from stockmon.notifier import MailConfig, render_error, render_signal, render_test, send_mail
 from stockmon.sequence import SequenceManager
+from stockmon.trading import is_trading_time
 
 ROOT = Path(__file__).resolve().parent
 
@@ -30,12 +34,22 @@ def main() -> int:
     parser.add_argument("--state", type=Path, default=ROOT / "config" / "state.json")
     parser.add_argument("--dry-run", action="store_true", help="不发邮件、不写状态")
     parser.add_argument("--reset", action="store_true", help="重置提醒状态")
+    parser.add_argument("--test-mail", action="store_true", help="发送一封测试邮件")
     args = parser.parse_args()
 
     now = datetime.now(CN_TZ)
     try:
         cfg = MonitorConfig.load(args.config)
         state = load_state(args.state)
+
+        # 手动测试开关：命令行 --test-mail 或环境变量 SEND_TEST_EMAIL=true
+        if args.test_mail or env_bool("SEND_TEST_EMAIL", False):
+            mail = MailConfig.from_env()
+            send_mail(mail, "【测试邮件】513310 KDJ监控提醒通道正常",
+                      render_test(now, symbol=cfg.symbol, name=cfg.name),
+                      dry_run=args.dry_run)
+            print("测试邮件已发送")
+            return 0
         if args.reset:
             state = {"version": 1, "sequence": None, "done": {}, "meta": {}}
             if not args.dry_run:
@@ -50,8 +64,12 @@ def main() -> int:
         print(f"[{now:%Y-%m-%d %H:%M:%S}] 运行 · 当前序列={'进行中' if seq else '无'}")
 
         signal = None
-        # 有进行中的序列时，只推进序列，不重复检测新信号
+        # 有进行中的序列时，只推进序列（不受交易时段限制，保证10条发完），不重复检测新信号
         if seq is None:
+            # 只在 A 股交易时段检测新信号，避免非开盘时间频繁检查浪费资源
+            if not is_trading_time(now):
+                print(f"[{now:%H:%M}] 非交易时段，跳过检查")
+                return 0
             bars = fetch_kline(cfg.symbol, scale=cfg.scale, limit=cfg.kline_limit)
             if not is_kline_fresh(bars, now=now, max_age_hours=cfg.max_quote_age_hours):
                 print("K线已过期（可能休市），跳过")
