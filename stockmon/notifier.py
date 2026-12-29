@@ -115,6 +115,25 @@ def render_signal(sig: Signal, *, seq_no: int, seq_total: int, now: datetime) ->
     )
 
 
+def render_test(now: datetime, *, symbol: str = "sh513310", name: str = "中韩半导体ETF") -> str:
+    """手动触发的测试邮件，用于确认提醒通道正常。"""
+    return _wrap(
+        "<h2 style='font-size:17px;margin:0 0 4px;color:#1e8449'>测试邮件 · 提醒通道正常</h2>"
+        f"<p style='color:#888;font-size:13px;margin:0 0 18px'>发送时间 {now:%Y-%m-%d %H:%M:%S}（北京时间）</p>"
+        "<p style='font-size:14px;margin:0 0 12px'>这是一封手动触发的测试邮件，说明邮件发送配置正确。</p>"
+        "<table style='width:100%;border-collapse:collapse;font-size:14px'>"
+        "<tr><td style='padding:8px 12px;border-bottom:1px solid #eee;color:#666'>监控标的</td>"
+        f"<td style='padding:8px 12px;border-bottom:1px solid #eee'>{escape(name)}（{symbol.upper()}）</td></tr>"
+        "<tr><td style='padding:8px 12px;border-bottom:1px solid #eee;color:#666'>监控周期</td>"
+        "<td style='padding:8px 12px;border-bottom:1px solid #eee'>5 分钟 KDJ(9,3,3)</td></tr>"
+        "<tr><td style='padding:8px 12px;border-bottom:1px solid #eee;color:#666'>运行时间</td>"
+        "<td style='padding:8px 12px;border-bottom:1px solid #eee'>工作日 9:30-11:30、13:00-15:00</td></tr>"
+        "</table>"
+        "<p style='color:#888;font-size:12px;margin:16px 0 0'>"
+        "开盘后若出现符合条件的信号，将自动连发 10 条提醒（每条间隔约 1 分钟）。</p>"
+    )
+
+
 def render_error(message: str, *, now: datetime) -> str:
     return _wrap(
         "<h2 style='font-size:17px;margin:0 0 12px;color:#c0392b'>监控异常提醒</h2>"
