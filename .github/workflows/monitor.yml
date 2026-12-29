@@ -1,11 +1,20 @@
 name: 513310 KDJ监控
 
-# 外部定时器 cron-job.org 每分钟 POST /repos/{owner}/{repo}/dispatches 触发
-# 同时保留手动触发用于测试
+# 外部定时器 cron-job.org 在交易时段 POST /repos/{owner}/{repo}/dispatches 触发
+# 手动触发可勾选「发送测试邮件」验证提醒通道
 on:
   repository_dispatch:
     types: [kdj-check]
   workflow_dispatch:
+    inputs:
+      send_test_email:
+        description: "发送测试邮件（选 true 立即验证提醒通道是否正常）"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 permissions:
   contents: write
@@ -40,6 +49,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
+          SEND_TEST_EMAIL: ${{ inputs.send_test_email }}
         run: python main.py
 
       - name: 回写状态文件
