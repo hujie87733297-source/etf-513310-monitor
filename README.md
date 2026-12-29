@@ -8,6 +8,9 @@
 - **核心过滤（用户要求）**：J 线必须从 `< 8` 的深度超卖低位慢慢抬升、最终向上交叉；
   交叉时 J 仍须 `<= 50`，从而排除从高位交叉的假信号
 - 提醒：命中后**连续发 10 封邮件，每封间隔 1 分钟**
+- 运行时间：仅 A 股交易时段（工作日 9:30-11:30、13:00-15:00）检测新信号；
+  进行中的提醒序列不受时段限制，会持续发完
+- 手动测试开关：Actions → Run workflow → `send_test_email=true` 立即发一封测试邮件
 - 依赖：**仅 Python 3.9+ 标准库**，零第三方依赖
 
 ## 判定逻辑
@@ -37,7 +40,7 @@
 ## 文件结构
 
 ```
-├── main.py                     主入口
+├── main.py                     主入口（含 --test-mail 开关）
 ├── config/config.json          参数配置
 ├── config/state.json           状态持久化（自动回写）
 ├── .github/workflows/monitor.yml
@@ -45,6 +48,7 @@
 │   ├── kline.py                5分钟K线抓取
 │   ├── kdj.py                  KDJ计算 + J低位抬升金叉判定
 │   ├── sequence.py             连发10条状态机
+│   ├── trading.py              交易时段守门
 │   ├── notifier.py             SMTP/Resend 邮件
 │   ├── config.py / clock.py / envutil.py / http.py
 ├── tests/                      13 项单元测试
@@ -57,6 +61,7 @@
 ```bash
 python -m unittest discover -s tests -v
 MAIL_FROM=test@example.com MAIL_TO=me@example.com python main.py --dry-run
+MAIL_FROM=test@example.com MAIL_TO=me@example.com python main.py --test-mail --dry-run
 python main.py --reset    # 重置提醒状态，便于重新触发测试
 ```
 
